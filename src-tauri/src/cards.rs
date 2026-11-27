@@ -21,6 +21,8 @@ use std::path::Path;
 pub enum Device {
     Brick,
     Pixel2,
+    /// RikuGame: the Anbernic RG ARC-S, "arcs" to the page (rikugame.rs)
+    ArcS,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -57,6 +59,8 @@ fn system_of(label: &str) -> Option<Device> {
     match label {
         "PX2BOOT" => Some(Device::Pixel2),
         "BRICKBOOT" => Some(Device::Brick),
+        // RikuGame: ARCSBOOT, the ARC-S's
+        crate::rikugame::BOOT_LABEL => Some(Device::ArcS),
         _ => None,
     }
 }
@@ -736,6 +740,31 @@ mod tests {
         let cards = system::parse(&fresh);
         assert_eq!((cards[0].started, cards[0].volume.as_deref()), (false, None), "never the root");
         assert_eq!(cards[0].device, Some(Device::Brick));
+    }
+
+    /// RikuGame: an ARC-S card, started and not: ARCSBOOT, the squashfs root,
+    /// plastron-state, then TORTOS from its first start
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reads_lsblk_arc_s() {
+        let started = r#"{"blockdevices": [
+          {"name":"sdb","path":"/dev/sdb","size":15931539456,"rm":true,"hotplug":true,"type":"disk","model":"USB3.0 CRW -SD","label":null,"mountpoint":null,
+           "children":[{"name":"sdb1","path":"/dev/sdb1","size":67108864,"rm":true,"hotplug":true,"type":"part","model":null,"label":"ARCSBOOT","mountpoint":"/media/user/ARCSBOOT"},
+                       {"name":"sdb2","path":"/dev/sdb2","size":268435456,"rm":true,"hotplug":true,"type":"part","model":null,"label":null,"mountpoint":null},
+                       {"name":"sdb3","path":"/dev/sdb3","size":16777216,"rm":true,"hotplug":true,"type":"part","model":null,"label":null,"mountpoint":null},
+                       {"name":"sdb4","path":"/dev/sdb4","size":15562440704,"rm":true,"hotplug":true,"type":"part","model":null,"label":"TORTOS","mountpoint":"/media/nonexistent/TORTOS"}]}
+        ]}"#;
+        let cards = system::parse(started);
+        assert_eq!(cards.len(), 1);
+        assert_eq!((cards[0].name.as_str(), cards[0].started, cards[0].trimui), ("TORTOS", true, false));
+        assert_eq!(cards[0].device, Some(Device::ArcS));
+        assert_eq!(cards[0].volume.as_deref(), Some("/media/nonexistent/TORTOS"));
+
+        let fresh = started.replace(r#",
+                       {"name":"sdb4","path":"/dev/sdb4","size":15562440704,"rm":true,"hotplug":true,"type":"part","model":null,"label":"TORTOS","mountpoint":"/media/nonexistent/TORTOS"}"#, "");
+        let cards = system::parse(&fresh);
+        assert_eq!((cards[0].started, cards[0].volume.as_deref()), (false, None));
+        assert_eq!(cards[0].device, Some(Device::ArcS));
     }
 
     /// A Brick card whose games partition the desktop hasn't mounted: that one

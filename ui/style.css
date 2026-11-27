@@ -66,6 +66,7 @@ h2 {
 }
 
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair.three { grid-template-columns: 1fr 1fr 1fr; } /* RikuGame: three devices */
 
 .choice {
 	background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius);

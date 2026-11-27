@@ -5,14 +5,19 @@
 
 const invoke = window.__TAURI__ ? window.__TAURI__.core.invoke : null;
 const $ = (id) => document.getElementById(id);
-const DEVICE = { brick: "the Brick", pixel2: "the Pixel 2" };
+const DEVICE = { brick: "the Brick", pixel2: "the Pixel 2", arcs: "the ARC-S" }; // RikuGame: the ARC-S
 
 const state = { cards: [], cardId: null, device: null, action: null, userDevice: false, screen: "main", writing: null,
-	latest: null, latestError: null };
+	latest: null, latestError: null, latestBy: {}, latestAsked: {} }; // RikuGame: each device's latest
+
+// RikuGame: what a device's card gets, RikuGame on the ARC-S
+function product(device) {
+	return device === "arcs" ? "RikuGame" : "TortOS";
+}
 
 // "TortOS 1.3.0", or "TortOS from" the local file a test build comes from
 function latestName() {
-	return state.latest ? "TortOS " + state.latest : "TortOS";
+	return state.latest ? product(state.device) + " " + state.latest : product(state.device); // RikuGame
 }
 
 function plural(n, one, many) {
@@ -22,7 +27,7 @@ function plural(n, one, many) {
 // Decimal, as the card's label is: a 64 GB card reads 62.5, not 58.2
 // A card before its first start has no volume to name it by
 function cardName(c) {
-	return c.started ? c.name : c.device === "brick" ? "Brick card" : "Pixel 2 card";
+	return c.started ? c.name : c.device === "brick" ? "Brick card" : c.device === "arcs" ? "ARC-S card" : "Pixel 2 card"; // RikuGame
 }
 
 function size(bytes) {
@@ -35,11 +40,12 @@ function selected() {
 
 function describe(card) {
 	if (!card.device) return "No TortOS on this card";
-	if (!card.started) return "TortOS for " + DEVICE[card.device] + ", not started yet: its first start makes room for games";
+	// RikuGame: product() names RikuGame on an ARC-S card
+	if (!card.started) return product(card.device) + " for " + DEVICE[card.device] + ", not started yet: its first start makes room for games";
 	// A card whose games partition isn't mounted can't be read: said so, not
 	// taken for a TortOS too old to say its version
-	if (!card.volume) return "TortOS for " + DEVICE[card.device] + " · its games partition isn't mounted, so what's on it can't be read";
-	const which = "TortOS " + (card.version || "before 1.4") + " for " + DEVICE[card.device]
+	if (!card.volume) return product(card.device) + " for " + DEVICE[card.device] + " · its games partition isn't mounted, so what's on it can't be read";
+	const which = product(card.device) + " " + (card.version || "before 1.4") + " for " + DEVICE[card.device]
 		+ (card.trimui ? ", on TrimUI's firmware" : "");
 	const counts = [];
 	if (card.games) counts.push(plural(card.games, "game", "games"));
@@ -53,7 +59,7 @@ function describe(card) {
 function updateBlocked(card) {
 	if (!card) return "Put in a card.";
 	if (!card.device) return "There is no TortOS on this card to update.";
-	if (card.device !== state.device) return "This card has TortOS for " + DEVICE[card.device] + ".";
+	if (card.device !== state.device) return "This card has " + product(card.device) + " for " + DEVICE[card.device] + "."; // RikuGame
 	if (card.trimui) return "This card runs TrimUI's firmware: moving it to TortOS 2 erases it.";
 	return null;
 }
@@ -61,6 +67,7 @@ function updateBlocked(card) {
 function render() {
 	const card = selected();
 	const pick = $("card-pick");
+	showLatest(); // RikuGame: the chosen device's latest
 
 	pick.hidden = state.cards.length < 2;
 	pick.replaceChildren(...state.cards.map((c) => {
@@ -234,7 +241,7 @@ async function write() {
 	const moving = state.action === "fresh" && card.trimui && state.device === "brick";
 	const action = moving ? "move" : state.action;
 	state.writing = { card, device: state.device, action };
-	$("working-title").textContent = moving ? "Moving to TortOS 2" : state.action === "fresh" ? "Installing TortOS" : "Updating the card";
+	$("working-title").textContent = moving ? "Moving to TortOS 2" : state.action === "fresh" ? "Installing " + product(state.device) : "Updating the card"; // RikuGame
 	const local = state.latest && state.latest.startsWith("from ");
 	$("working-phase").textContent = moving ? "Backing up" : !local ? "Getting " + latestName() : "Opening the card";
 	$("working-what").textContent = moving ? WRITING.move : "Your computer may ask for your password.";
@@ -394,7 +401,7 @@ if (window.__TAURI__) {
 	window.__TAURI__.event.listen("progress", (e) => progress(e.payload));
 	window.__TAURI__.event.listen("finished", (e) => finish(e.payload));
 	window.__TAURI__.app.getVersion().then((v) => { $("ver").textContent = v; });
-	findLatest();
+	// RikuGame: each device's latest is asked once it is chosen (showLatest)
 	invoke("newer_installer").then((v) => {
 		if (!v) return;
 		const link = $("newer");
@@ -405,15 +412,25 @@ if (window.__TAURI__) {
 
 // What TortOS the button installs, asked once; again every half minute while
 // GitHub can't be reached
-async function findLatest() {
+// RikuGame: asked for each device once it is chosen, as the ARC-S's comes
+// from RikuGame's releases; render() shows the chosen one's (showLatest)
+async function findLatest(device) {
+	state.latestAsked[device] = true;
 	try {
-		state.latest = await invoke("latest_tortos");
+		state.latestBy[device] = await invoke("latest_tortos", { device });
 		state.latestError = null;
 	} catch (e) {
 		state.latestError = String(e);
-		setTimeout(findLatest, 30000);
+		setTimeout(() => findLatest(device), 30000);
 	}
 	if (state.screen === "main") render();
+}
+
+// RikuGame: the chosen device's latest in state.latest, asked for the first
+// time it is chosen
+function showLatest() {
+	if (state.device && invoke && !state.latestAsked[state.device]) findLatest(state.device);
+	state.latest = state.device ? state.latestBy[state.device] || null : null;
 }
 
 $("newer").addEventListener("click", () => invoke("open_installer_releases"));

@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "TortOS Installer",
-  "identifier": "games.tortos.installer",
+  "productName": "RikuGame Installer",
+  "mainBinaryName": "rikugame-installer",
+  "identifier": "io.github.pitibatou.rikugame-installer",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "TortOS Installer",
+        "title": "RikuGame Installer",
         "width": 760,
         "height": 640,
         "minWidth": 640,
@@ -31,12 +32,12 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "publisher": "Eric Reinsmidt",
+    "publisher": "RikuGame",
     "copyright": "Copyright (c) 2026 Eric Reinsmidt",
     "category": "Utility",
-    "homepage": "https://github.com/ericreinsmidt/TortOS-Installer",
-    "shortDescription": "Puts TortOS on a microSD card for the TrimUI Brick or the GKD Pixel 2",
-    "longDescription": "Installs TortOS on a microSD card for the TrimUI Brick or the GKD Pixel 2, or updates a card that already has it without touching the games, music and saves on it.",
+    "homepage": "https://github.com/PitiBatou/TortOS-Installer",
+    "shortDescription": "Puts TortOS on a microSD card for the TrimUI Brick or the GKD Pixel 2, and RikuGame for the Anbernic RG ARC-S",
+    "longDescription": "Installs TortOS on a microSD card for the TrimUI Brick or the GKD Pixel 2, and RikuGame (TortOS on plastron for the Anbernic RG ARC-S) for the ARC-S, or updates a card that already has it without touching the games, music and saves on it. A fork of Eric Reinsmidt's TortOS Installer.",
     "linux": {
       "deb": {
         "depends": [

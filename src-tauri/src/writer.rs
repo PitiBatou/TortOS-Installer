@@ -802,4 +802,20 @@ mod tests {
                                &gpt(&[Some(boot), Some(root), Some(state), Some(games)]), 128 * 1024, 2).unwrap(),
                    Span { from: 128 * 1024, to: 663552 * 512 });
     }
+
+    /// RikuGame: the ARC-S's layout as plastron's image has it (RikuGame
+    /// v2.2.0's GPT): the bootloader from 32 KB, boot at 16 MiB for 64 MiB, root
+    /// after it for 256 MiB (as the Pixel 2's), state for 16 MiB, and the games
+    /// partition the first boot adds right after it, at the next 4 MiB. Updated
+    /// as the Pixel 2 is: from 32 KB through the root.
+    #[test]
+    fn the_arc_s_real_layout() {
+        let boot = Partition { kind: 0, start: 32768, sectors: 131072 };
+        let root = Partition { kind: 0, start: 163840, sectors: 524288 };
+        let state = Partition { kind: 0, start: 688128, sectors: 32768 };
+        let games = Partition { kind: 0, start: 720896, sectors: 30_000_000 };
+        assert_eq!(plan_update(&gpt(&[Some(boot), Some(root), Some(state)]), 369_119_232,
+                               &gpt(&[Some(boot), Some(root), Some(state), Some(games)]), 32 * 1024, 2).unwrap(),
+                   Span { from: 32 * 1024, to: 688128 * 512 });
+    }
 }

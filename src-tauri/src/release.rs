@@ -10,11 +10,13 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
+use crate::cards::Device; // RikuGame: releases by device
 use crate::writer::Progress;
 
 const TORTOS: &str = "ericreinsmidt/TortOS";
-const INSTALLER: &str = "ericreinsmidt/TortOS-Installer";
-pub const INSTALLER_RELEASES: &str = "https://github.com/ericreinsmidt/TortOS-Installer/releases/latest";
+// RikuGame: this installer's own releases, not upstream's (rikugame.rs)
+const INSTALLER: &str = crate::rikugame::INSTALLER;
+pub const INSTALLER_RELEASES: &str = crate::rikugame::INSTALLER_RELEASES;
 const SUMS: &str = "SHA256SUMS";
 
 #[derive(serde::Deserialize, Clone, Debug)]
@@ -41,8 +43,12 @@ impl Release {
     /// The device's card image: TortOS-v2.0.0-brick.img.xz or
     /// TortOS-v2.0.0-pixel2.img.xz. Releases before 2.0.0 had a zip for the
     /// Brick, for TrimUI's firmware, and none of these
-    pub fn asset(&self, brick: bool) -> Result<&Asset, String> {
-        let want = format!("TortOS-v{}-{}.img.xz", self.version(), if brick { "brick" } else { "pixel2" });
+    pub fn asset(&self, device: &Device) -> Result<&Asset, String> {
+        // RikuGame: the device, three of them; the ARC-S's image is RikuGame's
+        let want = match device {
+            Device::ArcS => crate::rikugame::image_name(self.version()),
+            d => format!("TortOS-v{}-{}.img.xz", self.version(), if *d == Device::Brick { "brick" } else { "pixel2" }),
+        };
         self.assets
             .iter()
             .find(|a| a.name == want)
@@ -79,8 +85,9 @@ fn unreachable(e: ureq::Error) -> String {
 }
 
 /// TortOS's latest release.
-pub fn latest() -> Result<Release, String> {
-    latest_of(TORTOS).map_err(unreachable)
+/// RikuGame: the device's, the ARC-S's from RikuGame's releases
+pub fn latest(device: &Device) -> Result<Release, String> {
+    latest_of(if *device == Device::ArcS { crate::rikugame::RELEASES } else { TORTOS }).map_err(unreachable)
 }
 
 /// A newer installer's version, if one is out. Says nothing when GitHub
@@ -208,10 +215,21 @@ mod tests {
               "TortOS-v2.0.0-brick-sources.tar", "TortOS-v2.0.0-brick.img.xz"],
         );
         assert_eq!(r.version(), "2.0.0");
-        assert_eq!(r.asset(true).unwrap().name, "TortOS-v2.0.0-brick.img.xz");
-        assert_eq!(r.asset(false).unwrap().name, "TortOS-v2.0.0-pixel2.img.xz");
+        // RikuGame: devices by name
+        assert_eq!(r.asset(&Device::Brick).unwrap().name, "TortOS-v2.0.0-brick.img.xz");
+        assert_eq!(r.asset(&Device::Pixel2).unwrap().name, "TortOS-v2.0.0-pixel2.img.xz");
+        assert!(r.asset(&Device::ArcS).is_err(), "no ARC-S image in upstream's release");
         // Before 2.0.0 the Brick's TortOS was a zip, for TrimUI's firmware
-        assert!(release("v1.6.0", &["TortOS-v1.6.0.zip", "TortOS-v1.6.0-pixel2.img.xz"]).asset(true).is_err());
+        assert!(release("v1.6.0", &["TortOS-v1.6.0.zip", "TortOS-v1.6.0-pixel2.img.xz"]).asset(&Device::Brick).is_err());
+    }
+
+    /// RikuGame: the ARC-S's file in RikuGame's release, as plastron's
+    /// make release-arcs names them
+    #[test]
+    fn picks_the_arc_s_file() {
+        let r = release("v2.2.0", &["SHA256SUMS", "RikuGame-v2.2.0-arcs-sources.tar", "RikuGame-v2.2.0-arcs.img.xz"]);
+        assert_eq!(r.asset(&Device::ArcS).unwrap().name, "RikuGame-v2.2.0-arcs.img.xz");
+        assert!(r.asset(&Device::Pixel2).is_err());
     }
 
     #[test]
@@ -236,10 +254,11 @@ mod tests {
     #[test]
     #[ignore]
     fn downloads_the_latest() {
-        let r = latest().unwrap();
+        // RikuGame: upstream's two devices, by name
         let dir = std::env::temp_dir().join("tortos-installer-test");
-        for brick in [true, false] {
-            let asset = r.asset(brick).unwrap();
+        for device in [Device::Brick, Device::Pixel2] {
+            let r = latest(&device).unwrap();
+            let asset = r.asset(&device).unwrap();
             let started = std::time::Instant::now();
             let path = download(&r, asset, &dir, &mut |_| {}, &|| false).unwrap();
             println!("{} {} bytes in {:?}", asset.name, asset.size, started.elapsed());

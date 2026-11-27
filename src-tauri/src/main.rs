@@ -8,6 +8,7 @@ mod device;
 mod image;
 mod install;
 mod release;
+mod rikugame; // RikuGame: the ARC-S
 mod writer;
 
 use std::path::PathBuf;
@@ -114,12 +115,14 @@ async fn backup_plan(card: String) -> Result<(u64, String), String> {
 }
 
 /// TortOS's latest version, for the screen to say what it installs.
+/// RikuGame: the device's, as the ARC-S's comes from RikuGame's releases
 #[tauri::command]
-async fn latest_tortos() -> Result<String, String> {
-    if let Some(path) = local_release(true).or_else(|| local_release(false)) {
+async fn latest_tortos(device: String) -> Result<String, String> {
+    let device = device_named(&device)?;
+    if let Some(path) = local_release(&device) {
         return Ok(format!("from {}", path.file_name().unwrap_or_default().to_string_lossy()));
     }
-    tauri::async_runtime::spawn_blocking(|| release::latest().map(|r| r.version().to_string()))
+    tauri::async_runtime::spawn_blocking(move || release::latest(&device).map(|r| r.version().to_string()))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -177,8 +180,24 @@ async fn eject_card(card: String) -> Result<(), String> {
 /// A card image to use instead of downloading one, for trying out a build
 /// before it is published: TORTOS_BRICK_IMAGE for the Brick, TORTOS_IMAGE for
 /// the Pixel.
-fn local_release(brick: bool) -> Option<PathBuf> {
-    std::env::var_os(if brick { "TORTOS_BRICK_IMAGE" } else { "TORTOS_IMAGE" }).map(PathBuf::from)
+/// RikuGame: RIKUGAME_IMAGE for the ARC-S
+fn local_release(device: &cards::Device) -> Option<PathBuf> {
+    std::env::var_os(match device {
+        cards::Device::Brick => "TORTOS_BRICK_IMAGE",
+        cards::Device::Pixel2 => "TORTOS_IMAGE",
+        cards::Device::ArcS => rikugame::IMAGE_ENV,
+    })
+    .map(PathBuf::from)
+}
+
+/// RikuGame: the device the page names, three of them
+fn device_named(name: &str) -> Result<cards::Device, String> {
+    match name {
+        "brick" => Ok(cards::Device::Brick),
+        "pixel2" => Ok(cards::Device::Pixel2),
+        "arcs" => Ok(cards::Device::ArcS),
+        _ => Err("Unknown device".into()),
+    }
 }
 
 /// What the window asked for
@@ -207,17 +226,17 @@ fn now() -> u64 {
 /// The job, once the card is found again. Returns where a backup was made.
 fn run(
     card_id: &str,
-    brick: bool,
+    device: &cards::Device, // RikuGame: the device, three of them
     job: Job,
     progress: &mut dyn FnMut(writer::Progress),
     cancel: &AtomicBool,
 ) -> Result<Option<String>, String> {
     let cancelled = || cancel.load(Ordering::Relaxed);
     match job {
-        Job::Write(action) => write(card_id, brick, action, progress, cancel).map(|_| None),
+        Job::Write(action) => write(card_id, device, action, progress, cancel).map(|_| None),
         Job::Move(label) => {
             let card = find(card_id)?;
-            if !brick || !card.trimui {
+            if *device != cards::Device::Brick || !card.trimui {
                 return Err("Only a Brick card on TrimUI's firmware is moved over.".into());
             }
             let volume = card.volume.ok_or("The card isn't mounted. Take it out and put it back in.")?;
@@ -225,7 +244,7 @@ fn run(
             let made = backup::back_up(std::path::Path::new(&volume), &folder, &label, card.size_bytes, now(),
                                        progress, &cancelled)?;
             let shown = made.to_string_lossy().into_owned();
-            write(card_id, true, install::Action::Fresh, progress, cancel)
+            write(card_id, &cards::Device::Brick, install::Action::Fresh, progress, cancel) // RikuGame: by name
                 .map(|_| Some(shown.clone()))
                 .map_err(|e| if e == "cancelled" { e } else { format!("{e} Your saves and settings are in {shown}.") })
         }
@@ -246,14 +265,13 @@ fn run(
 /// downloaded first, and the download removed after.
 fn write(
     card_id: &str,
-    brick: bool,
+    device: &cards::Device, // RikuGame: the device, three of them
     action: install::Action,
     progress: &mut dyn FnMut(writer::Progress),
     cancel: &AtomicBool,
 ) -> Result<(), String> {
     let card = find(card_id)?;
-    let device = if brick { cards::Device::Brick } else { cards::Device::Pixel2 };
-    if action == install::Action::Update && card.device != Some(device) {
+    if action == install::Action::Update && card.device.as_ref() != Some(device) {
         return Err("This card doesn't have that device's TortOS on it to update.".into());
     }
     if action == install::Action::Update && card.trimui {
@@ -261,17 +279,18 @@ fn write(
                     system erases it. A fresh install does that."
             .into());
     }
-    let (source, downloaded) = match local_release(brick) {
+    let (source, downloaded) = match local_release(device) { // RikuGame: per device
         Some(path) => (path, false),
         None => {
-            let latest = release::latest()?;
-            let asset = latest.asset(brick)?;
+            let latest = release::latest(device)?; // RikuGame: the device's release
+            let asset = latest.asset(device)?;
             let dir = std::env::temp_dir().join("tortos-installer");
             (release::download(&latest, asset, &dir, progress, &|| cancel.load(Ordering::Relaxed))?, true)
         }
     };
+    // RikuGame: the ARC-S updates as the Pixel 2 does (rikugame.rs)
     let action = match action {
-        install::Action::Update if brick => install::Action::BrickUpdate,
+        install::Action::Update if *device == cards::Device::Brick => install::Action::BrickUpdate,
         a => a,
     };
     let result = install::run(card_id, action, &source, card.size_bytes, progress, cancel);
@@ -287,11 +306,7 @@ fn write(
 #[tauri::command]
 fn start(app: AppHandle, running: State<Running>, card: String, device: String, action: String,
          label: Option<String>) -> Result<(), String> {
-    let brick = match device.as_str() {
-        "brick" => true,
-        "pixel2" => false,
-        _ => return Err("Unknown device".into()),
-    };
+    let device = device_named(&device)?; // RikuGame: three devices
     let job = match (action.as_str(), label) {
         ("move", Some(l)) if !l.is_empty() && l.len() <= 40
             && l.chars().all(|c| c.is_ascii_alphanumeric() || c == ' ' || c == '-') => Job::Move(l),
@@ -332,7 +347,7 @@ fn start(app: AppHandle, running: State<Running>, card: String, device: String, 
         // A put-back leaves the card in: the games, music and audiobooks go
         // back on next, copied by the player (eject_card when they're done)
         let keep = matches!(job, Job::Restore);
-        let result = run(&card, brick, job, &mut progress, &cancel);
+        let result = run(&card, &device, job, &mut progress, &cancel); // RikuGame
         // A card that finished well is ejected, ready to take out; one that
         // didn't stays, to be written again
         let eject = (result.is_ok() && !keep).then(|| {
