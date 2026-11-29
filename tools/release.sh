@@ -62,7 +62,7 @@ docker run --rm --platform linux/amd64 -v "$ROOT":/src \
 	-v tortos-installer-rustup:/usr/local/rustup \
 	-w /src/src-tauri -e CARGO_TARGET_DIR=/src/src-tauri/target/xwin \
 	messense/cargo-xwin cargo xwin build --release --target x86_64-pc-windows-msvc
-cp src-tauri/target/xwin/x86_64-pc-windows-msvc/release/rikugame-installer.exe "$DIST/$NAME-Windows.exe" # RikuGame: mainBinaryName
+cp src-tauri/target/xwin/x86_64-pc-windows-msvc/release/tortos-installer.exe "$DIST/$NAME-Windows.exe"
 
 say "Linux: a .deb and an .rpm, built on Ubuntu 22.04"
 if [ -z "$(docker images -q tortos-installer-linux)" ]; then

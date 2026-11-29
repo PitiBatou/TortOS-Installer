@@ -1,6 +1,6 @@
 [package]
 name = "tortos-installer"
-version = "3.0.0"
+version = "1.0.0" # RikuGame: its own numbering, from 3.0.0 upstream
 description = "Puts TortOS on a TrimUI Brick or GKD Pixel 2 card, or updates one"
 # RikuGame: the fork's packages name RikuGame as maintainer; the code is Eric
 # Reinsmidt's (LICENSE, README)
