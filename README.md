@@ -1,9 +1,11 @@
 # TortOS Installer
 
 > **This is RikuGame Installer,** the fork of Eric Reinsmidt's TortOS Installer
-> for RikuGame ("ree-koo-gah-meh", リクガメ, Japanese for "tortoise"). It adds the Anbernic RG ARC-S, whose card gets RikuGame (TortOS on
-> plastron for the ARC-S) from RikuGame's releases; the Brick and the Pixel 2
-> work as below. [RIKUGAME.md](RIKUGAME.md) says what differs. It is not
+> for RikuGame ("ree-koo-gah-meh", リクガメ, Japanese for "tortoise"). It installs
+> and updates RikuGame (TortOS on plastron for the Anbernic RG ARC-S) from
+> RikuGame's releases, on the ARC-S only. For the TrimUI Brick and the GKD
+> Pixel 2, use Eric Reinsmidt's TortOS Installer. [RIKUGAME.md](RIKUGAME.md)
+> says what differs. It is not
 > affiliated with Eric Reinsmidt: report its problems to RikuGame, not to him.
 
 Puts [TortOS](https://github.com/ericreinsmidt/TortOS) on a microSD card for

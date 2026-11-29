@@ -7,7 +7,7 @@ const invoke = window.__TAURI__ ? window.__TAURI__.core.invoke : null;
 const $ = (id) => document.getElementById(id);
 const DEVICE = { brick: "the Brick", pixel2: "the Pixel 2", arcs: "the ARC-S" }; // RikuGame: the ARC-S
 
-const state = { cards: [], cardId: null, device: null, action: null, userDevice: false, screen: "main", writing: null,
+const state = { cards: [], cardId: null, device: "arcs", action: null, userDevice: false, screen: "main", writing: null, // RikuGame: the ARC-S alone
 	latest: null, latestError: null, latestBy: {}, latestAsked: {} }; // RikuGame: each device's latest
 
 // RikuGame: what a device's card gets, RikuGame on the ARC-S
@@ -144,7 +144,8 @@ function backupLabel() {
 function cardChanged() {
 	const card = selected();
 	state.userDevice = false;
-	state.device = card && card.device ? card.device : state.device;
+	// RikuGame: the device stays the ARC-S. A card for the Brick or the Pixel 2
+	// can only be erased for RikuGame (updateBlocked says whose it is).
 	state.action = null;
 	render();
 }

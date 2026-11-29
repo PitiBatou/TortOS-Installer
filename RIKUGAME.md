@@ -18,10 +18,16 @@ This file maps where the branch differs from upstream, for merging.
 
 Upstream comes in by merge.
 
-## The ARC-S, a third device
+## The ARC-S, the one device shown
 
-The device choice has a third button, Anbernic RG ARC-S, beside the Brick and
-the Pixel 2, which work as upstream's do. An ARC-S card is known by its boot
+The page offers one device, the Anbernic RG ARC-S. RikuGame is made for the
+ARC-S alone, and TortOS Installer is the one for the Brick and the Pixel 2.
+The device stays the ARC-S whatever card is in. A card with TortOS for the
+Brick or the Pixel 2 can't be updated here, and the page says whose it is; a
+fresh install erases it for RikuGame. The code for the Brick and the Pixel 2
+stays as upstream has it, unreached from the page.
+
+An ARC-S card is known by its boot
 partition's label, ARCSBOOT, and its games partition is TORTOS as on the
 others. Its card image is RikuGame's, `RikuGame-v<version>-arcs.img.xz` from
 the latest release of `PitiBatou/RikuGame`, checked against that release's
@@ -38,9 +44,10 @@ latest release once that device is chosen.
   - `src-tauri/src/main.rs`: the device by name (`device_named`) in
     `latest_tortos`, `start`, `run` and `write`; `local_release` per device;
     the ARC-S's update as the Pixel 2's.
-  - `ui/index.html`, `ui/style.css`: the third button, three to a row.
-  - `ui/app.js`: `product()`, "RikuGame" on the ARC-S; `findLatest` and
-    `showLatest` per device.
+  - `ui/index.html`, `ui/style.css`: the ARC-S's button alone, one to a row.
+  - `ui/app.js`: the device fixed to the ARC-S (`state`, `cardChanged`);
+    `product()`, "RikuGame" on the ARC-S; `findLatest` and `showLatest` per
+    device.
 - **Checks:** `cargo test` in `src-tauri`: `reads_lsblk_arc_s` (cards.rs),
   `picks_the_arc_s_file` (release.rs), `the_arc_s_real_layout` (writer.rs),
   `names_the_arc_s_image` (rikugame.rs).
