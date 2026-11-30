@@ -17,12 +17,12 @@ history.
   writer's layout check refuses a card whose partitions differ from the
   image's, so a future image with a bigger root asks for a fresh install
   rather than writing over the state partition.
-- **RikuGame's releases are `PitiBatou/RikuGame`'s.** The installer asks
-  GitHub's API for a repository's latest release without signing in, so the
-  repository has to be public before the ARC-S can download. Until then
-  `RIKUGAME_IMAGE` names a local image. The repository is one constant in
-  `rikugame.rs`.
+- **RikuGame's releases are `PitiBatou/RikuGame`'s.** The repository is
+  public: the installer asks GitHub's API for its latest release without
+  signing in. `RIKUGAME_IMAGE` names a local image instead. The repository is
+  one constant in `rikugame.rs`.
 - **Its own name and identifier.** As upstream's identifier and package name,
   it would install over upstream's TortOS Installer and its newer-version
   notice would point at upstream's releases, which have no ARC-S.
-- **The version stays upstream's (3.0.0) until a first release of the fork.**
+- **Its own version numbers, from 1.0.0.** The fork's releases are its own,
+  apart from upstream's; Cargo.toml's version carries a `RikuGame` marker.

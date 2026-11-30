@@ -1,6 +1,6 @@
 # RikuGame: TortOS Installer with the Anbernic RG ARC-S
 
-This is the `arc-s` branch of TortOS Installer, part of RikuGame
+This is the `arc-s-dev` branch of TortOS Installer, part of RikuGame
 ("ree-koo-gah-meh", リクガメ, Japanese for "tortoise"), a port of TortOS, diatom
 and plastron to the Anbernic RG ARC-S. It is based on upstream's 3.0.0
 (5636763).
