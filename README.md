@@ -14,26 +14,23 @@ without touching the games, music and saves on it.
 
 ## Download
 
-Get it from the [latest release](https://github.com/ericreinsmidt/TortOS-Installer/releases/latest):
+<!-- RikuGame: this fork's releases, for Windows and Linux -->
+Get it from the [latest release](https://github.com/PitiBatou/TortOS-Installer/releases/latest):
 
 | | |
 |---|---|
-| **macOS** (Apple Silicon and Intel) | `TortOS-Installer-<version>-macOS.zip` |
-| **Windows** 10 and 11 | `TortOS-Installer-<version>-Windows.exe` |
-| **Linux** (Debian, Ubuntu, Mint) | `TortOS-Installer-<version>-amd64.deb` |
-| **Linux** (Fedora) | `TortOS-Installer-<version>-x86_64.rpm` |
+| **Windows** 10 and 11 | `RikuGame-Installer-<version>-Windows.exe` |
+| **Linux** (Debian, Ubuntu, Mint) | `RikuGame-Installer-<version>-amd64.deb` |
+| **Linux** (Fedora) | `RikuGame-Installer-<version>-x86_64.rpm` |
 
 The first time it opens:
 
-- **macOS:** unzip it and open the app. It isn't signed by Apple, so macOS
-  stops it the first time: open *System Settings > Privacy & Security*,
-  scroll down, and choose *Open Anyway*. Writing a card asks for your
-  password.
 - **Windows:** the exe needs nothing installed. If Windows says it protected
   your PC, choose *More info* and *Run anyway*. It asks to run as
   administrator, which writing a card needs.
-- **Linux:** install the package, `sudo apt install ./TortOS-Installer-*.deb`
-  or `sudo dnf install ./TortOS-Installer-*.rpm`, and open TortOS Installer
+<!-- RikuGame: the package's name -->
+- **Linux:** install the package, `sudo apt install ./RikuGame-Installer-*.deb`
+  or `sudo dnf install ./RikuGame-Installer-*.rpm`, and open RikuGame Installer
   from your apps. Writing a card asks for your password.
 
 ## Using it
@@ -61,19 +58,11 @@ version 2's.
 
 ## Building
 
-Everything is built on a Mac: the macOS app natively, the Windows exe and the
-Linux packages in Docker (OrbStack works).
-
-1. Install Rust with rustup, add the Intel target for the macOS app
-   (`rustup target add x86_64-apple-darwin`), and install the Tauri CLI
-   (`cargo install tauri-cli --version "^2"`).
-2. Run `tools/release.sh`. It runs the tests, then builds all four files into
-   `dist/<version>/` with their `SHA256SUMS`. The first run takes a while: it
-   builds the Linux image from `tools/linux.Dockerfile` and fetches the
-   Windows SDK.
-
-`tools/release.sh --publish` then tags the commit and makes the GitHub
-release from those files.
+<!-- RikuGame: the Windows exe and the Linux packages, built on Linux -->
+The Windows exe and the Linux packages are built in Docker, by the Windows
+and Linux steps of `tools/release.sh`: the exe with cargo-xwin, the packages
+on Ubuntu 22.04 from `tools/linux.Dockerfile`. The tests run first, with
+`cargo test` in `src-tauri`.
 
 The fonts in `ui/fonts` are Josefin Sans (regular, and thin italic for the wordmark), under
 the SIL Open Font License (`ui/fonts/OFL.txt`).

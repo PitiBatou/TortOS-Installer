@@ -68,6 +68,14 @@ fork's releases (`PitiBatou/TortOS-Installer`).
   `identifier`, the window's `title`, `publisher`, `homepage`, the
   descriptions); `src-tauri/tauri.linux.conf.json` (`productName`).
 
+## The README
+
+The README's Download section names this fork's releases and files, for
+Windows and Linux; its Building section gives the Windows and Linux builds.
+Each change carries a `RikuGame` comment.
+
+- **Hooks:** `README.md`.
+
 ## Checks
 
 - `cd src-tauri && cargo test`, as upstream's `tools/release.sh` runs them.
